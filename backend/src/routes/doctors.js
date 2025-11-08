@@ -1,0 +1,9 @@
+const express = require('express');
+const router = express.Router();
+const doctorController = require('../controllers/doctorController');
+const { authenticate } = require('../middleware/auth');
+
+router.get('/', authenticate, doctorController.getAllDoctors);
+router.get('/available', authenticate, doctorController.getAvailableDoctors);
+
+module.exports = router;
