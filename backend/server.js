@@ -24,15 +24,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Add request logging middleware
-app.use((req, res, next) => {
-  console.log('✅ Incoming request:', {
-    method: req.method,
-    url: req.originalUrl,
-    timestamp: new Date().toISOString(),
-    ip: req.ip
-  });
-  next();
-});
+// app.use((req, res, next) => {
+//   console.log('✅ Incoming request:', {
+//     method: req.method,
+//     url: req.originalUrl,
+//     timestamp: new Date().toISOString(),
+//     ip: req.ip
+//   });
+//   next();
+// });
 
 // Routes
 app.use('/api/auth', authRoutes);

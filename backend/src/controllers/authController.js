@@ -1,5 +1,7 @@
 const User = require('../models/User');
 const Patient = require('../models/Patient');
+const DoctorProfile = require('../models/DoctorProfile'); // Add this import
+const StaffProfile = require('../models/StaffProfile'); // Add this import
 const jwt = require('jsonwebtoken');
 const { validationResult } = require('express-validator');
 
@@ -20,10 +22,10 @@ class AuthController {
         });
       }
 
-      const { email, password, role, firstName, lastName, dateOfBirth, gender, phone } = req.body;
+      const { email, password, role, firstName, lastName, dateOfBirth, gender, phone, specialization, department, licenseNumber, qualification, position, employeeId } = req.body;
 
       // Debug: Log what we're receiving
-      console.log('🔍 Registration attempt:', { email, role, dateOfBirth, gender });
+      console.log('🔍 Registration attempt:', { email, role, firstName, lastName });
 
       const existingUser = await User.findOne({ where: { email } });
       if (existingUser) {
@@ -37,12 +39,14 @@ class AuthController {
       const user = await User.create({
         email,
         passwordHash: password,
-        role
+        role,
+        firstName, // Make sure your User model has these fields
+        lastName   // Make sure your User model has these fields
       });
 
       console.log('✅ User created:', user.id, 'Role:', user.role);
 
-      // Create patient profile ONLY if role is 'patient'
+      // Create profile based on role
       if (role === 'patient') {
         console.log('🎯 Creating patient record...');
         
@@ -67,12 +71,60 @@ class AuthController {
           console.log('✅ Patient record created:', patient.id);
         } catch (patientError) {
           console.error('❌ Patient creation failed:', patientError.message);
-          // If patient creation fails, delete the user to maintain consistency
           await User.destroy({ where: { id: user.id } });
           throw patientError;
         }
-      } else {
-        console.log('⏭️  Skipping patient creation for role:', role);
+      } 
+      else if (role === 'doctor') {
+        console.log('🩺 Creating doctor profile...');
+        
+        // Check if required doctor fields are provided
+        if (!specialization || !department || !licenseNumber) {
+          console.log('❌ Missing doctor data:', { specialization, department, licenseNumber });
+          return res.status(400).json({
+            success: false,
+            message: 'For doctor registration, specialization, department, and licenseNumber are required'
+          });
+        }
+
+        try {
+          const doctorProfile = await DoctorProfile.create({
+            userId: user.id,
+            specialization,
+            department,
+            licenseNumber,
+            qualification: qualification || '',
+            experienceYears: 0, // Default value
+            consultationFee: 0, // Default value
+            bio: '' // Default value
+          });
+          console.log('✅ Doctor profile created:', doctorProfile.id);
+        } catch (doctorError) {
+          console.error('❌ Doctor profile creation failed:', doctorError.message);
+          await User.destroy({ where: { id: user.id } });
+          throw doctorError;
+        }
+      }
+      else if (role === 'staff') {
+        console.log('👨‍💼 Creating staff profile...');
+        
+        try {
+          const staffProfile = await StaffProfile.create({
+            userId: user.id,
+            department: department || '',
+            position: position || '',
+            employeeId: employeeId || null,
+            hireDate: new Date()
+          });
+          console.log('✅ Staff profile created:', staffProfile.id);
+        } catch (staffError) {
+          console.error('❌ Staff profile creation failed:', staffError.message);
+          await User.destroy({ where: { id: user.id } });
+          throw staffError;
+        }
+      }
+      else {
+        console.log('⏭️  No additional profile created for role:', role);
       }
 
       const token = generateToken({
@@ -114,7 +166,7 @@ class AuthController {
       if (error.name === 'SequelizeUniqueConstraintError') {
         return res.status(409).json({
           success: false,
-          message: 'User already exists with this email'
+          message: 'User already exists with this email or license number'
         });
       }
 
@@ -191,11 +243,23 @@ class AuthController {
 
       let profile = user.toJSON();
       
-      // Add patient details only if role is patient
+      // Add role-specific details
       if (user.role === 'patient') {
         const patient = await Patient.findOne({ where: { userId: user.id } });
         if (patient) {
           profile.patientDetails = patient;
+        }
+      }
+      else if (user.role === 'doctor') {
+        const doctorProfile = await DoctorProfile.findOne({ where: { userId: user.id } });
+        if (doctorProfile) {
+          profile.doctorDetails = doctorProfile;
+        }
+      }
+      else if (user.role === 'staff') {
+        const staffProfile = await StaffProfile.findOne({ where: { userId: user.id } });
+        if (staffProfile) {
+          profile.staffDetails = staffProfile;
         }
       }
 

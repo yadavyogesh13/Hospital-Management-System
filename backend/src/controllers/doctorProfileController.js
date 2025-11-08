@@ -6,13 +6,17 @@ class DoctorProfileController {
   // Get doctor's own profile
   async getMyProfile(req, res) {
     try {
+      console.log('🩺 getMyProfile called for user:', req.user);
+      
       const doctorProfile = await DoctorProfile.findOne({
-        where: { userId: req.user.userId },
+        where: { userId: req.user.userId }, // Changed to userId
         include: [{
           model: User,
           attributes: ['id', 'email', 'firstName', 'lastName', 'isActive']
         }]
       });
+
+      console.log('📊 Profile found:', doctorProfile);
 
       if (!doctorProfile) {
         return res.status(404).json({
@@ -37,6 +41,8 @@ class DoctorProfileController {
   // Update doctor profile
   async updateProfile(req, res) {
     try {
+      console.log('🩺 updateProfile called with data:', req.body);
+      
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
         return res.status(400).json({ 
@@ -47,7 +53,9 @@ class DoctorProfileController {
 
       const { specialization, department, qualification, experienceYears, consultationFee, bio } = req.body;
 
-      const doctorProfile = await DoctorProfile.findOne({ where: { userId: req.user.userId } });
+      const doctorProfile = await DoctorProfile.findOne({ 
+        where: { userId: req.user.userId } // Changed to userId
+      });
 
       if (!doctorProfile) {
         return res.status(404).json({
@@ -66,7 +74,7 @@ class DoctorProfileController {
       });
 
       const updatedProfile = await DoctorProfile.findOne({
-        where: { userId: req.user.userId },
+        where: { userId: req.user.userId }, // Changed to userId
         include: [{
           model: User,
           attributes: ['id', 'email', 'firstName', 'lastName', 'isActive']
@@ -118,7 +126,7 @@ class DoctorProfileController {
       const { id } = req.params;
 
       const doctorProfile = await DoctorProfile.findOne({
-        where: { userId: id },
+        where: { userId: id }, // Changed to userId
         include: [{
           model: User,
           attributes: ['id', 'firstName', 'lastName', 'email', 'isActive']
